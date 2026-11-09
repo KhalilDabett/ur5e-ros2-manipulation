@@ -84,8 +84,9 @@ struct Config
 };
 
 // Create a pose from (x,y,z) and Euler angles.
-Pose createPose(double x, double y, double z,
-                double roll, double pitch, double yaw)
+Pose createPose(
+  double x, double y, double z,
+  double roll, double pitch, double yaw)
 {
   Pose pose;
   pose.position.x = x;
@@ -102,15 +103,17 @@ Pose createPose(double x, double y, double z,
   return pose;
 }
 
-Pose targetPose(const Target& target, double z)
+Pose targetPose(const Target & target, double z)
 {
-  return createPose(target.x, target.y, z,
-                    target.roll, target.pitch, target.yaw);
+  return createPose(
+    target.x, target.y, z,
+    target.roll, target.pitch, target.yaw);
 }
 
-Target loadTarget(const std::shared_ptr<rclcpp::Node>& node,
-                  const std::string& prefix,
-                  const Target& defaults)
+Target loadTarget(
+  const std::shared_ptr<rclcpp::Node> & node,
+  const std::string & prefix,
+  const Target & defaults)
 {
   Target target;
   target.x = node->declare_parameter<double>(prefix + ".x", defaults.x);
@@ -124,7 +127,7 @@ Target loadTarget(const std::shared_ptr<rclcpp::Node>& node,
   return target;
 }
 
-Config loadConfig(const std::shared_ptr<rclcpp::Node>& node)
+Config loadConfig(const std::shared_ptr<rclcpp::Node> & node)
 {
   Config config;
 
@@ -134,9 +137,12 @@ Config loadConfig(const std::shared_ptr<rclcpp::Node>& node)
   config.object_id = node->declare_parameter<std::string>("object.id", config.object_id);
   config.object_radius = node->declare_parameter<double>("object.radius", config.object_radius);
   config.object_height = node->declare_parameter<double>("object.height", config.object_height);
-  config.object_center_x = node->declare_parameter<double>("object.center_x", config.object_center_x);
-  config.object_center_y = node->declare_parameter<double>("object.center_y", config.object_center_y);
-  config.object_center_z = node->declare_parameter<double>("object.center_z", config.object_center_z);
+  config.object_center_x =
+    node->declare_parameter<double>("object.center_x", config.object_center_x);
+  config.object_center_y =
+    node->declare_parameter<double>("object.center_y", config.object_center_y);
+  config.object_center_z =
+    node->declare_parameter<double>("object.center_z", config.object_center_z);
 
   config.table_id = node->declare_parameter<std::string>("table.id", config.table_id);
   config.table_center_x = node->declare_parameter<double>("table.center_x", config.table_center_x);
@@ -170,81 +176,81 @@ Config loadConfig(const std::shared_ptr<rclcpp::Node>& node)
   config.place = loadTarget(node, "place", place_defaults);
 
   config.upright_pose = node->declare_parameter<std::vector<double>>(
-      "upright_pose", config.upright_pose);
+    "upright_pose", config.upright_pose);
   config.gripper_open = node->declare_parameter<std::vector<double>>(
-      "gripper.open", config.gripper_open);
+    "gripper.open", config.gripper_open);
   config.gripper_close = node->declare_parameter<std::vector<double>>(
-      "gripper.close", config.gripper_close);
+    "gripper.close", config.gripper_close);
 
   config.planning_time = node->declare_parameter<double>("planning.time", config.planning_time);
   config.velocity_scaling = node->declare_parameter<double>(
-      "planning.velocity_scaling", config.velocity_scaling);
+    "planning.velocity_scaling", config.velocity_scaling);
   config.acceleration_scaling = node->declare_parameter<double>(
-      "planning.acceleration_scaling", config.acceleration_scaling);
+    "planning.acceleration_scaling", config.acceleration_scaling);
   config.position_tolerance = node->declare_parameter<double>(
-      "planning.position_tolerance", config.position_tolerance);
+    "planning.position_tolerance", config.position_tolerance);
   config.orientation_tolerance = node->declare_parameter<double>(
-      "planning.orientation_tolerance", config.orientation_tolerance);
+    "planning.orientation_tolerance", config.orientation_tolerance);
   config.gripper_joint_tolerance = node->declare_parameter<double>(
-      "planning.gripper_joint_tolerance", config.gripper_joint_tolerance);
+    "planning.gripper_joint_tolerance", config.gripper_joint_tolerance);
   config.cartesian_step = node->declare_parameter<double>(
-      "planning.cartesian_step", config.cartesian_step);
+    "planning.cartesian_step", config.cartesian_step);
   config.cartesian_fraction_threshold = node->declare_parameter<double>(
-      "planning.cartesian_fraction_threshold", config.cartesian_fraction_threshold);
+    "planning.cartesian_fraction_threshold", config.cartesian_fraction_threshold);
 
   return config;
 }
 
-bool validateConfig(const Config& config,
-                    const std::shared_ptr<rclcpp::Node>& node)
+bool validateConfig(
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   const auto log = node->get_logger();
   bool ok = true;
 
-  if (config.upright_pose.size() != 6)
-  {
-    RCLCPP_ERROR(log, "upright_pose must contain exactly 6 values, got %zu",
-                 config.upright_pose.size());
+  if (config.upright_pose.size() != 6) {
+    RCLCPP_ERROR(
+      log, "upright_pose must contain exactly 6 values, got %zu",
+      config.upright_pose.size());
     ok = false;
   }
-  if (config.gripper_open.size() != 2 || config.gripper_close.size() != 2)
-  {
+  if (config.gripper_open.size() != 2 || config.gripper_close.size() != 2) {
     RCLCPP_ERROR(log, "gripper.open and gripper.close must each contain 2 values");
     ok = false;
   }
-  if (config.velocity_scaling <= 0.0 || config.velocity_scaling > 1.0)
-  {
-    RCLCPP_ERROR(log, "planning.velocity_scaling must be in (0, 1], got %.3f",
-                 config.velocity_scaling);
+  if (config.velocity_scaling <= 0.0 || config.velocity_scaling > 1.0) {
+    RCLCPP_ERROR(
+      log, "planning.velocity_scaling must be in (0, 1], got %.3f",
+      config.velocity_scaling);
     ok = false;
   }
-  if (config.acceleration_scaling <= 0.0 || config.acceleration_scaling > 1.0)
-  {
-    RCLCPP_ERROR(log, "planning.acceleration_scaling must be in (0, 1], got %.3f",
-                 config.acceleration_scaling);
+  if (config.acceleration_scaling <= 0.0 || config.acceleration_scaling > 1.0) {
+    RCLCPP_ERROR(
+      log, "planning.acceleration_scaling must be in (0, 1], got %.3f",
+      config.acceleration_scaling);
     ok = false;
   }
-  if (config.cartesian_step <= 0.0)
-  {
-    RCLCPP_ERROR(log, "planning.cartesian_step must be positive, got %.4f",
-                 config.cartesian_step);
+  if (config.cartesian_step <= 0.0) {
+    RCLCPP_ERROR(
+      log, "planning.cartesian_step must be positive, got %.4f",
+      config.cartesian_step);
     ok = false;
   }
   if (config.cartesian_fraction_threshold <= 0.0 ||
-      config.cartesian_fraction_threshold > 1.0)
+    config.cartesian_fraction_threshold > 1.0)
   {
-    RCLCPP_ERROR(log,
-                 "planning.cartesian_fraction_threshold must be in (0, 1], got %.3f",
-                 config.cartesian_fraction_threshold);
+    RCLCPP_ERROR(
+      log,
+      "planning.cartesian_fraction_threshold must be in (0, 1], got %.3f",
+      config.cartesian_fraction_threshold);
     ok = false;
   }
-  if (config.object_radius <= 0.0 || config.object_height <= 0.0)
-  {
+  if (config.object_radius <= 0.0 || config.object_height <= 0.0) {
     RCLCPP_ERROR(log, "object.radius and object.height must be positive");
     ok = false;
   }
   if (config.table_width <= 0.0 || config.table_length <= 0.0 ||
-      config.table_height <= 0.0)
+    config.table_height <= 0.0)
   {
     RCLCPP_ERROR(log, "table.width, table.length and table.height must be positive");
     ok = false;
@@ -253,42 +259,46 @@ bool validateConfig(const Config& config,
   return ok;
 }
 
-void logConfig(const Config& config, const std::shared_ptr<rclcpp::Node>& node)
+void logConfig(const Config & config, const std::shared_ptr<rclcpp::Node> & node)
 {
   const auto log = node->get_logger();
-  RCLCPP_INFO(log, "Pick target : (%.3f, %.3f) z above/pre/grasp = %.3f/%.3f/%.3f",
-              config.pick.x, config.pick.y,
-              config.pick.above_z, config.pick.pre_z, config.pick.grasp_z);
-  RCLCPP_INFO(log, "Place target: (%.3f, %.3f) z above/pre/grasp = %.3f/%.3f/%.3f",
-              config.place.x, config.place.y,
-              config.place.above_z, config.place.pre_z, config.place.grasp_z);
-  RCLCPP_INFO(log, "Planning    : time=%.1fs vel=%.2f acc=%.2f step=%.3fm threshold=%.2f",
-              config.planning_time, config.velocity_scaling,
-              config.acceleration_scaling, config.cartesian_step,
-              config.cartesian_fraction_threshold);
+  RCLCPP_INFO(
+    log, "Pick target : (%.3f, %.3f) z above/pre/grasp = %.3f/%.3f/%.3f",
+    config.pick.x, config.pick.y,
+    config.pick.above_z, config.pick.pre_z, config.pick.grasp_z);
+  RCLCPP_INFO(
+    log, "Place target: (%.3f, %.3f) z above/pre/grasp = %.3f/%.3f/%.3f",
+    config.place.x, config.place.y,
+    config.place.above_z, config.place.pre_z, config.place.grasp_z);
+  RCLCPP_INFO(
+    log, "Planning    : time=%.1fs vel=%.2f acc=%.2f step=%.3fm threshold=%.2f",
+    config.planning_time, config.velocity_scaling,
+    config.acceleration_scaling, config.cartesian_step,
+    config.cartesian_fraction_threshold);
 }
 
 // Plan and execute a motion. Both plan() and execute() results are checked.
-bool planExecute(MoveGroup& move_group,
-                 MoveGroup::Plan& plan,
-                 const std::shared_ptr<rclcpp::Node>& node,
-                 const std::string& stepName)
+bool planExecute(
+  MoveGroup & move_group,
+  MoveGroup::Plan & plan,
+  const std::shared_ptr<rclcpp::Node> & node,
+  const std::string & stepName)
 {
   const auto plan_result = move_group.plan(plan);
-  if (plan_result != moveit::core::MoveItErrorCode::SUCCESS)
-  {
-    RCLCPP_ERROR(node->get_logger(), "Failed to plan step: %s (error code %d)",
-                 stepName.c_str(), plan_result.val);
+  if (plan_result != moveit::core::MoveItErrorCode::SUCCESS) {
+    RCLCPP_ERROR(
+      node->get_logger(), "Failed to plan step: %s (error code %d)",
+      stepName.c_str(), plan_result.val);
     return false;
   }
 
   RCLCPP_INFO(node->get_logger(), "Execut the step: %s", stepName.c_str());
 
   const auto execute_result = move_group.execute(plan);
-  if (execute_result != moveit::core::MoveItErrorCode::SUCCESS)
-  {
-    RCLCPP_ERROR(node->get_logger(), "Failed to execute step: %s (error code %d)",
-                 stepName.c_str(), execute_result.val);
+  if (execute_result != moveit::core::MoveItErrorCode::SUCCESS) {
+    RCLCPP_ERROR(
+      node->get_logger(), "Failed to execute step: %s (error code %d)",
+      stepName.c_str(), execute_result.val);
     return false;
   }
 
@@ -297,32 +307,34 @@ bool planExecute(MoveGroup& move_group,
 
 // Compute and execute a straight-line Cartesian path. A single Cartesian path
 // keeps the arm in one IK branch, which is required for reliable grasps.
-bool executeCartesian(MoveGroup& arm,
-                      const std::vector<Pose>& waypoints,
-                      const Config& config,
-                      const std::string& stepName,
-                      const std::shared_ptr<rclcpp::Node>& node)
+bool executeCartesian(
+  MoveGroup & arm,
+  const std::vector<Pose> & waypoints,
+  const Config & config,
+  const std::string & stepName,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   moveit_msgs::msg::RobotTrajectory trajectory;
   const double fraction = arm.computeCartesianPath(
-      waypoints, config.cartesian_step, 0.0, trajectory);
+    waypoints, config.cartesian_step, 0.0, trajectory);
 
-  if (fraction < config.cartesian_fraction_threshold)
-  {
-    RCLCPP_ERROR(node->get_logger(),
-                 "PLANNING FAILED: %s reached only %.1f%% of the path",
-                 stepName.c_str(), fraction * 100.0);
+  if (fraction < config.cartesian_fraction_threshold) {
+    RCLCPP_ERROR(
+      node->get_logger(),
+      "PLANNING FAILED: %s reached only %.1f%% of the path",
+      stepName.c_str(), fraction * 100.0);
     return false;
   }
 
-  RCLCPP_INFO(node->get_logger(), "%s (%.1f%% of the path)",
-              stepName.c_str(), fraction * 100.0);
+  RCLCPP_INFO(
+    node->get_logger(), "%s (%.1f%% of the path)",
+    stepName.c_str(), fraction * 100.0);
 
   const auto execute_result = arm.execute(trajectory);
-  if (execute_result != moveit::core::MoveItErrorCode::SUCCESS)
-  {
-    RCLCPP_ERROR(node->get_logger(), "Failed to execute Cartesian path: %s (error code %d)",
-                 stepName.c_str(), execute_result.val);
+  if (execute_result != moveit::core::MoveItErrorCode::SUCCESS) {
+    RCLCPP_ERROR(
+      node->get_logger(), "Failed to execute Cartesian path: %s (error code %d)",
+      stepName.c_str(), execute_result.val);
     return false;
   }
 
@@ -332,9 +344,10 @@ bool executeCartesian(MoveGroup& arm,
 // Attach the cylinder to the robot gripper in the planning scene. From this
 // point on the planner treats the cylinder as part of the robot, so it must
 // plan around it during the transport to B.
-void attachCylinder(PlanningScene& planScene,
-                    const Config& config,
-                    const std::shared_ptr<rclcpp::Node>& node)
+void attachCylinder(
+  PlanningScene & planScene,
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   moveit_msgs::msg::AttachedCollisionObject aco;
 
@@ -365,22 +378,24 @@ void attachCylinder(PlanningScene& planScene,
 
   // Do not collision-check these links against the attached object.
   aco.touch_links = {"left_finger",
-                     "right_finger",
-                     "gripper_base_link",
-                     "gripper_adapter_link",
-                     "tool0"};
+    "right_finger",
+    "gripper_base_link",
+    "gripper_adapter_link",
+    "tool0"};
 
   planScene.applyAttachedCollisionObjects({aco});
-  RCLCPP_INFO(node->get_logger(),
-              "Cylinder '%s' added as the attached collision object!",
-              config.object_id.c_str());
+  RCLCPP_INFO(
+    node->get_logger(),
+    "Cylinder '%s' added as the attached collision object!",
+    config.object_id.c_str());
   rclcpp::sleep_for(std::chrono::milliseconds(500));
 }
 
 // Undo attachCylinder: remove the attached object and the collision object.
-void detachCylinder(PlanningScene& planScene,
-                    const Config& config,
-                    const std::shared_ptr<rclcpp::Node>& node)
+void detachCylinder(
+  PlanningScene & planScene,
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   moveit_msgs::msg::AttachedCollisionObject aco;
   aco.link_name = "tool0";
@@ -391,18 +406,20 @@ void detachCylinder(PlanningScene& planScene,
   // Completely remove the object from the planning scene so the fingers can
   // pull away safely.
   planScene.removeCollisionObjects({config.object_id});
-  RCLCPP_INFO(node->get_logger(),
-              "Cylinder '%s' removed as the collision object!",
-              config.object_id.c_str());
+  RCLCPP_INFO(
+    node->get_logger(),
+    "Cylinder '%s' removed as the collision object!",
+    config.object_id.c_str());
   rclcpp::sleep_for(std::chrono::milliseconds(500));
 }
 
 // Remove leftovers from an aborted previous run. If the program stopped after
 // attaching the cylinder, the object stays attached to tool0 in move_group and
 // breaks the next run's planning.
-void clearLeftoverObjects(PlanningScene& planScene,
-                          const Config& config,
-                          const std::shared_ptr<rclcpp::Node>& node)
+void clearLeftoverObjects(
+  PlanningScene & planScene,
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   moveit_msgs::msg::AttachedCollisionObject leftover;
   leftover.link_name = "tool0";
@@ -410,14 +427,16 @@ void clearLeftoverObjects(PlanningScene& planScene,
   leftover.object.operation = moveit_msgs::msg::CollisionObject::REMOVE;
   planScene.applyAttachedCollisionObjects({leftover});
   planScene.removeCollisionObjects({config.object_id});
-  RCLCPP_INFO(node->get_logger(), "Cleared any leftover '%s' object",
-              config.object_id.c_str());
+  RCLCPP_INFO(
+    node->get_logger(), "Cleared any leftover '%s' object",
+    config.object_id.c_str());
 }
 
 // Add the table to the planning scene so the arm plans around it.
-void addTable(PlanningScene& planScene,
-              const Config& config,
-              const std::shared_ptr<rclcpp::Node>& node)
+void addTable(
+  PlanningScene & planScene,
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   moveit_msgs::msg::CollisionObject table;
   table.header.frame_id = config.world_frame;
@@ -438,17 +457,19 @@ void addTable(PlanningScene& planScene,
   table.operation = table.ADD;
 
   planScene.applyCollisionObjects({table});
-  RCLCPP_INFO(node->get_logger(), "Table '%s' added as the collision object!",
-              config.table_id.c_str());
+  RCLCPP_INFO(
+    node->get_logger(), "Table '%s' added as the collision object!",
+    config.table_id.c_str());
   rclcpp::sleep_for(std::chrono::milliseconds(500));
 }
 
 // Run the full pick-and-place cycle. Returns true only if every step succeeds.
-bool runPickPlace(MoveGroup& arm,
-                  MoveGroup& gripper,
-                  PlanningScene& planning_scene,
-                  const Config& config,
-                  const std::shared_ptr<rclcpp::Node>& node)
+bool runPickPlace(
+  MoveGroup & arm,
+  MoveGroup & gripper,
+  PlanningScene & planning_scene,
+  const Config & config,
+  const std::shared_ptr<rclcpp::Node> & node)
 {
   const Pose pAabove = targetPose(config.pick, config.pick.above_z);
   const Pose pApre = targetPose(config.pick, config.pick.pre_z);
@@ -473,16 +494,16 @@ bool runPickPlace(MoveGroup& arm,
 
   // (0) initial -> (1) home
   arm.setNamedTarget("home");
-  if (!planExecute(arm, plan, node, "Home position.")) goto codeEnd;
+  if (!planExecute(arm, plan, node, "Home position.")) {goto codeEnd;}
 
   // (1) home -> (2) gripper open
   gripper.setJointValueTarget(config.gripper_open);
-  if (!planExecute(gripper, plan, node, "Open the gripper.")) goto codeEnd;
+  if (!planExecute(gripper, plan, node, "Open the gripper.")) {goto codeEnd;}
   rclcpp::sleep_for(std::chrono::milliseconds(1000));
 
   // (2) -> (3) upright shoulder pose
   arm.setJointValueTarget(config.upright_pose);
-  if (!planExecute(arm, plan, node, "Move to upright shoulder pose")) goto codeEnd;
+  if (!planExecute(arm, plan, node, "Move to upright shoulder pose")) {goto codeEnd;}
 
   // (3) upright -> (4) above A
   // Use a joint-space target computed by IK from the upright state.
@@ -492,23 +513,24 @@ bool runPickPlace(MoveGroup& arm,
   // pose keeps the arm in the elbow-up branch.
   {
     moveit::core::RobotState ik_state(*arm.getCurrentState());
-    const moveit::core::JointModelGroup* arm_group =
-        ik_state.getRobotModel()->getJointModelGroup("arm");
+    const moveit::core::JointModelGroup * arm_group =
+      ik_state.getRobotModel()->getJointModelGroup("arm");
     ik_state.setJointGroupPositions(arm_group, config.upright_pose);
 
     // setFromIK expects the target in the model frame ("world" here),
     // while pAabove is expressed in the base frame.
     Eigen::Isometry3d pose_in_base_link = Eigen::Isometry3d::Identity();
     pose_in_base_link.translation() << pAabove.position.x,
-                                       pAabove.position.y,
-                                       pAabove.position.z;
+      pAabove.position.y,
+      pAabove.position.z;
     pose_in_base_link.linear() =
-        Eigen::Quaterniond(pAabove.orientation.w,
-                           pAabove.orientation.x,
-                           pAabove.orientation.y,
-                           pAabove.orientation.z).toRotationMatrix();
+      Eigen::Quaterniond(
+      pAabove.orientation.w,
+      pAabove.orientation.x,
+      pAabove.orientation.y,
+      pAabove.orientation.z).toRotationMatrix();
     Eigen::Isometry3d pose_in_model =
-        ik_state.getGlobalLinkTransform(config.base_frame) * pose_in_base_link;
+      ik_state.getGlobalLinkTransform(config.base_frame) * pose_in_base_link;
 
     geometry_msgs::msg::Pose ik_target;
     ik_target.position.x = pose_in_model.translation().x();
@@ -520,8 +542,7 @@ bool runPickPlace(MoveGroup& arm,
     ik_target.orientation.z = ik_q.z();
     ik_target.orientation.w = ik_q.w();
 
-    if (!ik_state.setFromIK(arm_group, ik_target, 1.0))
-    {
+    if (!ik_state.setFromIK(arm_group, ik_target, 1.0)) {
       RCLCPP_ERROR(node->get_logger(), "IK failed for the pose above A");
       goto codeEnd;
     }
@@ -530,19 +551,22 @@ bool runPickPlace(MoveGroup& arm,
     ik_state.copyJointGroupPositions(arm_group, above_a_joints);
     arm.setJointValueTarget(above_a_joints);
   }
-  if (!planExecute(arm, plan, node, "Move above A")) goto codeEnd;
+  if (!planExecute(arm, plan, node, "Move above A")) {goto codeEnd;}
 
   // (4) above A -> (5) pApre -> (6) pAgrasp
   // One linear Cartesian path downward prevents finger collision and keeps
   // the arm in the same IK branch.
   rclcpp::sleep_for(std::chrono::milliseconds(300));
-  if (!executeCartesian(arm, {pApre, pAgrasp}, config,
-                        "Straight line to grasp in A position", node))
+  if (!executeCartesian(
+      arm, {pApre, pAgrasp}, config,
+      "Straight line to grasp in A position", node))
+  {
     goto codeEnd;
+  }
 
   // (6) pAgrasp -> (7) close gripper in A
   gripper.setJointValueTarget(config.gripper_close);
-  if (!planExecute(gripper, plan, node, "Close gripper to pick A")) goto codeEnd;
+  if (!planExecute(gripper, plan, node, "Close gripper to pick A")) {goto codeEnd;}
   rclcpp::sleep_for(std::chrono::milliseconds(1000));
 
   // Attach the cylinder to the robot for collision-aware transport.
@@ -552,30 +576,36 @@ bool runPickPlace(MoveGroup& arm,
 
   // (7) -> (8) lift straight up
   rclcpp::sleep_for(std::chrono::milliseconds(300));
-  if (!executeCartesian(arm, {pApre, pAabove}, config,
-                        "Straight line back up to pAabove", node))
+  if (!executeCartesian(
+      arm, {pApre, pAabove}, config,
+      "Straight line back up to pAabove", node))
+  {
     goto codeEnd;
+  }
 
   // (8) pAabove -> (9) rotate to above B
   // Rotate the base by 180 degrees, choosing the equivalent pan angle that
   // stays inside the joint limits. Adding +pi unconditionally can exceed
   // +2*pi; MoveIt then clamps it and the arm ends up above A instead of B.
   arm.getCurrentState()->copyJointGroupPositions(
-      arm.getCurrentState()->getRobotModel()->getJointModelGroup("arm"),
-      currentJoints);
+    arm.getCurrentState()->getRobotModel()->getJointModelGroup("arm"),
+    currentJoints);
   currentJoints[0] += (currentJoints[0] > 0.0) ? -kPi : kPi;
   arm.setJointValueTarget(currentJoints);
-  if (!planExecute(arm, plan, node, "Rotate to above B")) goto codeEnd;
+  if (!planExecute(arm, plan, node, "Rotate to above B")) {goto codeEnd;}
 
   // (9) rotate to above B -> (10) pBpre -> (11) pBgrasp
   rclcpp::sleep_for(std::chrono::milliseconds(300));
-  if (!executeCartesian(arm, {pBpre, pBgrasp}, config,
-                        "Straight line to grasp in B position", node))
+  if (!executeCartesian(
+      arm, {pBpre, pBgrasp}, config,
+      "Straight line to grasp in B position", node))
+  {
     goto codeEnd;
+  }
 
   // (11) pBgrasp -> (12) open gripper
   gripper.setJointValueTarget(config.gripper_open);
-  if (!planExecute(gripper, plan, node, "Open gripper at B")) goto codeEnd;
+  if (!planExecute(gripper, plan, node, "Open gripper at B")) {goto codeEnd;}
   rclcpp::sleep_for(std::chrono::milliseconds(1000));
 
   // Detach the cylinder from the gripper.
@@ -584,31 +614,34 @@ bool runPickPlace(MoveGroup& arm,
   rclcpp::sleep_for(std::chrono::milliseconds(500));
 
   // (12) open gripper -> (13) pBpre -> (14) above B
-  if (!executeCartesian(arm, {pBpre, pBabove}, config,
-                        "Go to Bpre and above B", node))
+  if (!executeCartesian(
+      arm, {pBpre, pBabove}, config,
+      "Go to Bpre and above B", node))
+  {
     goto codeEnd;
+  }
 
   // (14) above B -> (15) home
   arm.setNamedTarget("home");
-  if (!planExecute(arm, plan, node, "Back to home")) goto codeEnd;
+  if (!planExecute(arm, plan, node, "Back to home")) {goto codeEnd;}
 
   RCLCPP_INFO(node->get_logger(), "Completed");
   return true;
 
 codeEnd:
   // Never leave an attached object behind when a step fails.
-  if (cylinder_attached)
-  {
-    RCLCPP_WARN(node->get_logger(),
-                "Detaching '%s' during shutdown after a failed step",
-                config.object_id.c_str());
+  if (cylinder_attached) {
+    RCLCPP_WARN(
+      node->get_logger(),
+      "Detaching '%s' during shutdown after a failed step",
+      config.object_id.c_str());
     detachCylinder(planning_scene, config, node);
   }
   return false;
 }
 
 // Background thread executor function.
-void runExecutor(rclcpp::executors::SingleThreadedExecutor* executor)
+void runExecutor(rclcpp::executors::SingleThreadedExecutor * executor)
 {
   executor->spin();
 }
@@ -635,12 +668,9 @@ int main(int argc, char * argv[])
     const Config config = loadConfig(node);
     logConfig(config, node);
 
-    if (!validateConfig(config, node))
-    {
+    if (!validateConfig(config, node)) {
       RCLCPP_ERROR(node->get_logger(), "Invalid configuration, aborting");
-    }
-    else
-    {
+    } else {
       // Define the planning parameters.
       arm.setPoseReferenceFrame(config.base_frame);
       arm.setPlanningTime(config.planning_time);

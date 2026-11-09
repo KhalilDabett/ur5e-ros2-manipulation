@@ -18,7 +18,7 @@ find_package(shape_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(xacro REQUIRED)
 find_package(robot_gripper REQUIRED)
-find_package(moveit_robot_setup REQUIRED)  
+find_package(moveit_robot_setup REQUIRED)
 
 add_executable(robot_move_execute src/robot_move_source.cpp)
 

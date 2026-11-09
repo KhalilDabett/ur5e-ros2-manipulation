@@ -1262,10 +1262,13 @@ The scripts source `scripts/lib.sh`, which makes ROS setup files safe under
 Verified result in this workspace:
 
 ```text
-Cylinder pose: x=-0.501511 y=-0.406497 z=0.850000
+Cylinder pose: x=-0.501558 y=-0.406109 z=0.849999
 Expected     : x=-0.500000 y=-0.400000 z=0.850000 (tolerance 0.050 m)
 PASS: cylinder reached the expected target.
 ```
+
+`colcon test --packages-select robot_gripper robot_move` also passes all
+linters (cppcheck, flake8, lint_cmake, pep257, uncrustify, xmllint).
 
 ### 16.6 Quality fixes
 
