@@ -104,6 +104,11 @@ check_urdf install/robot_gripper/share/robot_gripper/urdf/robot_gripper_final.ur
 
 ## Notes
 
+- `src/ur_description` is a git submodule. Clone the repository with
+  `git clone --recurse-submodules <repo-url>` (or run
+  `git submodule update --init` after cloning).
+- The custom packages are licensed under Apache-2.0; the vendored
+  `ur_description` submodule keeps its own BSD-3-Clause license.
 - `src/robot_gripper/urdf/robot_gripper_final.urdf` is generated. Regenerate it
   after changing the xacro sources (see `WORKSPACE_SUMMARY.md` §4.4).
 - The baked controller YAML path inside that file is absolute. If the
