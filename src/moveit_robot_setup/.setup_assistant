@@ -1,0 +1,25 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: robot_gripper
+    relative_path: urdf/robot_gripper_final.urdf
+  srdf:
+    relative_path: config/robot_gripper.srdf
+  package_settings:
+    author_name: Khalil
+    author_email: khalildabet11@gmail.com
+    generated_timestamp: 1792532704
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
+  modified_urdf:
+    xacros:
+      - control_xacro
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
