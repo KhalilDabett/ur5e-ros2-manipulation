@@ -38,6 +38,8 @@ stop_stack() {
     '^/opt/ros/humble/lib/ros_gz_bridge/parameter_bridge'
     '^/opt/ros/humble/lib/ros_gz_sim/create'
     '^/opt/ros/humble/lib/controller_manager/spawner'
+    'install/robot_move/lib/robot_move/robot_move_execute'
+    'install/robot_move/lib/robot_move/pick_place_server'
   )
 
   local pattern
@@ -74,7 +76,11 @@ wait_for_move_group() {
   local deadline=$((SECONDS + timeout))
 
   while (( SECONDS < deadline )); do
-    if ros2 node list 2>/dev/null | grep -q '^/move_group$'; then
+    # The node name appears before MoveIt has loaded its plugins and started
+    # its action server. Require all three so a client cannot race ahead.
+    if ros2 node list 2>/dev/null | grep -q '^/move_group$' &&
+       ros2 action list 2>/dev/null | grep -q '^/move_action$' &&
+       ros2 service list 2>/dev/null | grep -q '^/get_planning_scene$'; then
       return 0
     fi
     sleep 2

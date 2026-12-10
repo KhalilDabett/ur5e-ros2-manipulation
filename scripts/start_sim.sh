@@ -61,7 +61,7 @@ fi
 echo "All controllers active."
 
 if ! wait_for_move_group 120; then
-  echo "WARNING: /move_group action was not detected; the demo may wait for it." >&2
+  echo "WARNING: MoveIt interfaces were not detected; the demo may wait for them." >&2
 fi
 
 echo "Simulation ready."
