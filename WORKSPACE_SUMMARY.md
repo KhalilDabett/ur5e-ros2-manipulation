@@ -4,7 +4,7 @@
 **Stack:** ROS 2 Humble · MoveIt 2 · Gazebo Fortress (Ignition) · ros_gz  
 **Workspace:** `/home/khalil/ur_robot_ws`  
 **Status:** Working — full pick-and-place verified in this workspace on 2026-11-09  
-**Updated:** 2026-11-09 — parameterized node, lifecycle scripts, headless integration test (see §16)  
+**Updated:** 2026-11-09 — parameterized node, lifecycle scripts, headless integration test (see §16); 2026-12-02 — modular task layer and PickPlace action server (see §17)  
 **Purpose:** hand-off / continuation guide for another chat or developer
 
 ---
@@ -56,15 +56,15 @@ This workspace was copied from the fixed `~/robot_ws` source and rebuilt fresh.
 | Workspace path | `/home/khalil/ur_robot_ws` |
 | Workspace size | ~182 MB |
 | Display | `DISPLAY=:0`, Wayland session (`XDG_SESSION_TYPE=wayland`) |
-| Workspace root git | **not a git repository** |
+| Workspace root git | **git repository** (`main`, local commits, not pushed) |
 | `src/ur_description` git | nested git checkout (commit `d5ccf73`) |
 
 Useful environment facts:
 
 - The Gazebo binary is still named `ign gazebo` (Fortress / Ignition naming).
 - The ROS-Gazebo bridge and `gz_ros2_control` are the Humble-compatible versions.
-- The workspace is **not** a git repository at the root. See §14 for a
-  recommended repository layout.
+- The workspace root is a git repository with local commits; nothing has been
+  pushed. See §17.7 for the remaining commit work.
 
 ---
 
@@ -92,7 +92,8 @@ Useful environment facts:
 | `ur_description` | `src/ur_description` | Universal Robots URDF/xacro library; only the **UR5e** configuration is used | `xacro`, `robot_state_publisher`, `rviz2` |
 | `robot_gripper` | `src/robot_gripper` | Assembles UR5e + custom gripper; defines Gazebo `ros2_control` systems; contains the generated `robot_gripper_final.urdf` | `ur_description`, `xacro` |
 | `moveit_robot_setup` | `src/moveit_robot_setup` | MoveIt semantics, kinematics, joint limits, controller mapping, RViz config, generated launches | `moveit_ros_move_group`, `moveit_configs_utils`, `robot_gripper`, `rviz2` |
-| `robot_move` | `src/robot_move` | C++ pick-and-place application, primary launch files, Gazebo world | `rclcpp`, `moveit_ros_planning_interface`, `moveit_msgs`, `geometry_msgs`, `shape_msgs`, `tf2`, `robot_gripper`, `moveit_robot_setup` |
+| `robot_move_interfaces` | `src/robot_move_interfaces` | `PickPlace` action contract shared by clients and the server | `rosidl_default_generators`, `geometry_msgs` |
+| `robot_move` | `src/robot_move` | C++ task layer, action server, one-shot demo, primary launch files, Gazebo world | `rclcpp`, `rclcpp_action`, `robot_move_interfaces`, `moveit_ros_planning_interface`, `moveit_msgs`, `geometry_msgs`, `shape_msgs`, `tf2`, `tf2_ros`, `robot_gripper`, `moveit_robot_setup` |
 
 ### Key files
 
@@ -1302,6 +1303,114 @@ Items still open from §14:
 - Pilz `PTP`/`LIN` deterministic motion and Ruckig time parameterization,
 - real-hardware migration (`ur_robot_driver`),
 - CI (Humble Docker, `colcon build`, `colcon test`, headless integration test).
+
+---
+
+## 17. Development update — 2026-12-02 (Sessions 1–4)
+
+The application is now split into modules with a task-level action interface.
+The verified one-shot behaviour is preserved.
+
+### 17.1 New package and modules
+
+| Path | Role |
+|---|---|
+| `src/robot_move_interfaces/action/PickPlace.action` | Stable task contract: goal poses, result, feedback |
+| `src/robot_move/include/robot_move/config.hpp`, `src/config.cpp` | Parameter loading, validation, pose helpers |
+| `src/robot_move/include/robot_move/scene_manager.hpp`, `src/scene_manager.cpp` | Table/object attach/detach and cleanup |
+| `src/robot_move/include/robot_move/motion_executor.hpp`, `src/motion_executor.cpp` | Pilz/OMPL planning, fallback, seeded IK, Cartesian execution |
+| `src/robot_move/include/robot_move/pick_place_task.hpp`, `src/pick_place_task.cpp` | The single reusable pick-and-place sequence |
+| `src/robot_move/src/pick_place_server.cpp` | Long-running `/pick_place` action server |
+| `src/robot_move/src/robot_move_source.cpp` | Thin one-shot entry point using the same task |
+
+### 17.2 Action contract
+
+`PickPlace.action`:
+
+- **Goal:** `object_id`, `pick_pose`, `place_pose`, `approach_offset`,
+  `pre_grasp_offset`, `attach_object`.
+- **Result:** `success`, `error_code`, `message`.
+- **Feedback:** `state`, `progress`, `current_pose`.
+
+`pick_pose` and `place_pose` are tool grasp/release poses, not object centres.
+Poses may use any TF frame; the server transforms them to `base_link` with
+`tf2_ros`. The goal is validated before execution (empty ID, negative offsets,
+`pre_grasp_offset > approach_offset`, zero-length quaternions, non-finite
+values). A second concurrent goal is rejected.
+
+### 17.3 Server behaviour
+
+`run_action_server.launch.py` starts `pick_place_server` under the node name
+`control_node`, so it reuses `config/pick_place.yaml`. The server uses a
+`ReentrantCallbackGroup` and a three-thread `MultiThreadedExecutor` so MoveIt
+action clients keep spinning while the blocking task runs and cancel requests
+are still processed.
+
+- Feedback is published on every state transition.
+- Cancellation is cooperative: it is checked between motion steps.
+- If a task fails after attaching the object, the object is detached during
+  cleanup.
+- The one-shot `run_move.launch.py` still works and now calls the same
+  `PickPlaceTask`.
+
+### 17.4 Planner selection
+
+`motion_executor.cpp` supports:
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| `planning.pilz_pipeline` | `pilz_industrial_motion_planner` | Industrial planner pipeline |
+| `planning.ompl_pipeline` | `ompl` | Fallback and gripper motions |
+| `planning.ptp_planner` | `PTP` | Free-space joint moves |
+| `planning.lin_planner` | `LIN` | Straight Cartesian moves |
+
+Fallback order is Pilz → OMPL → manual Cartesian interpolation. Gripper moves
+intentionally stay on OMPL because they are simple joint moves.
+
+### 17.5 Verification (2026-12-02)
+
+- `colcon build --packages-select robot_move` passes.
+- `colcon test --packages-select robot_move`: **56 tests, 0 errors, 0 failures,
+  12 skipped** (includes 5 new `test_task` validation cases).
+- One-shot integration test: cylinder reached
+  `(-0.499926, -0.407700, 0.850000)`.
+- Action integration test: goal sent through `/pick_place` with feedback,
+  result `success: true`, status `SUCCEEDED`, cylinder reached
+  `(-0.499514, -0.406253, 0.850000)`.
+
+New test script: `scripts/action_test.sh`.
+
+### 17.6 Runtime commands
+
+```bash
+# Terminal 1
+ros2 launch robot_move gazebo_move.launch.py
+
+# Terminal 2
+ros2 launch robot_move run_action_server.launch.py
+
+# Terminal 3
+ros2 action list | grep pick_place
+ros2 action send_goal /pick_place robot_move_interfaces/action/PickPlace \
+  "{object_id: cylinder1, ...}" --feedback
+```
+
+See `README.md` for the full goal YAML.
+
+### 17.7 Git state and next steps
+
+The workspace root is a git repository on `main`; earlier commits are local and
+not pushed. Session 4 changes are not committed yet. Suggested next commits:
+
+```text
+Add PickPlace action interface for task-level control
+Refactor configuration and planning-scene logic into modules
+Add MotionExecutor with Pilz industrial motion planning and OMPL fallback
+Add PickPlace action server and shared task layer
+```
+
+Possible next sessions: action cancellation test, multi-object support,
+perception-driven goals, and CI.
 
 ---
 
