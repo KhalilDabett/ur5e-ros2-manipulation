@@ -39,8 +39,13 @@ def generate_launch_description():
     world = LaunchConfiguration('world')
 
     # MoveIt config package created with the Setup Assistant.
+    # Pin the planning pipelines explicitly. OMPL stays the default; Pilz is
+    # loaded with the settings from pilz_industrial_motion_planner_planning.yaml.
     moveit_config = MoveItConfigsBuilder(
         'moveit_robot_setup', package_name='moveit_robot_setup'
+    ).planning_pipelines(
+        default_planning_pipeline='ompl',
+        pipelines=['ompl', 'pilz_industrial_motion_planner'],
     ).to_moveit_configs()
 
     rviz_config_file_path = os.path.join(

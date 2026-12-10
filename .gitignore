@@ -13,3 +13,7 @@ __pycache__/
 .idea/
 *.swp
 .DS_Store
+
+# Internal project notes (local only)
+PROJECT_PROGRESS.md
+.internal_media/

@@ -17,6 +17,8 @@ control_node:
       center_x: 0.5
       center_y: 0.4
       center_z: 0.855
+      # Object center relative to the grasp pose, in base_frame.
+      attach_offset_z: -0.075
 
     table:
       id: table
@@ -66,3 +68,9 @@ control_node:
       gripper_joint_tolerance: 0.002
       cartesian_step: 0.005
       cartesian_fraction_threshold: 0.95
+      # Pilz gives deterministic, industrial-style motions: PTP for free space,
+      # LIN for straight tool paths. OMPL is kept as a fallback.
+      pilz_pipeline: pilz_industrial_motion_planner
+      ompl_pipeline: ompl
+      ptp_planner: PTP
+      lin_planner: LIN

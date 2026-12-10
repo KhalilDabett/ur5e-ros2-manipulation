@@ -1,0 +1,25 @@
+# Goal: request one pick-and-place task.
+#
+# The task moves the gripper above `pick_pose`, descends in a straight line,
+# closes the gripper, transports the object to `place_pose`, opens the gripper,
+# and returns home.
+#
+# `approach_offset` and `pre_grasp_offset` are vertical distances above the
+# grasp/release pose. For the current cell, 0.22 m and 0.07 m reproduce the
+# original A/B motion.
+string object_id
+geometry_msgs/PoseStamped pick_pose
+geometry_msgs/PoseStamped place_pose
+float64 approach_offset
+float64 pre_grasp_offset
+bool attach_object
+---
+# Result: final outcome of the task.
+bool success
+string error_code
+string message
+---
+# Feedback: published on every state transition.
+string state
+float64 progress
+geometry_msgs/PoseStamped current_pose
